@@ -44,7 +44,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install Expo-compatible native packages
-        run: npx expo install react-native-webview @react-native-async-storage/async-storage
+        run: npx expo install react-native-webview @react-native-async-storage/async-storage expo-local-authentication expo-secure-store
 
       - name: Check Expo project configuration
         run: npx expo-doctor
