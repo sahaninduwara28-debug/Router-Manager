@@ -69,6 +69,12 @@ function normalizeRouterUrl(value) {
   }
 }
 
+function defaultVpnPanelUrl(routerUrl) {
+  const host = hostFromUrl(routerUrl);
+  if (host === '192.168.8.1') return 'http://192.168.8.1:90';
+  return '';
+}
+
 function hostFromUrl(value) {
   try {
     return new URL(value).hostname.toLowerCase();
@@ -132,12 +138,15 @@ export default function App() {
   const [profileName, setProfileName] = useState('');
   const [profileBrand, setProfileBrand] = useState('');
   const [draftUrl, setDraftUrl] = useState(DEFAULT_URL);
+  const [draftVpnPanelUrl, setDraftVpnPanelUrl] = useState(defaultVpnPanelUrl(DEFAULT_URL));
 
   const [formError, setFormError] = useState('');
   const [pageError, setPageError] = useState('');
   const [pageLoading, setPageLoading] = useState(false);
   const [pageTitle, setPageTitle] = useState('Router Admin');
   const [browserPageUrl, setBrowserPageUrl] = useState(DEFAULT_URL);
+  const [browserTargetUrl, setBrowserTargetUrl] = useState(DEFAULT_URL);
+  const [browserMode, setBrowserMode] = useState('router');
   const [browserKey, setBrowserKey] = useState(0);
 
   const [username, setUsername] = useState('');
@@ -213,6 +222,8 @@ export default function App() {
                   name: String(item.name || 'My Router'),
                   brand: String(item.brand || 'Generic router'),
                   url: validUrl,
+                  vpnPanelUrl: normalizeRouterUrl(item.vpnPanelUrl) ||
+                    defaultVpnPanelUrl(validUrl),
                   hasCredentials: Boolean(item.hasCredentials),
                   credentialOrigin: String(item.credentialOrigin || (item.hasCredentials ? originFromUrl(validUrl) : ''))
                 };
@@ -234,6 +245,7 @@ export default function App() {
             name: isLegacyInstall ? 'My Existing Router' : 'My First Router',
             brand: isLegacyInstall ? 'Imported from V1.1' : 'Generic router',
             url: legacyUrl,
+            vpnPanelUrl: defaultVpnPanelUrl(legacyUrl),
             hasCredentials: legacyFlag === 'true',
             credentialOrigin: legacyFlag === 'true' ? originFromUrl(legacyUrl) : ''
           }];
@@ -295,6 +307,7 @@ export default function App() {
     setProfileName('');
     setProfileBrand('');
     setDraftUrl(DEFAULT_URL);
+    setDraftVpnPanelUrl(defaultVpnPanelUrl(DEFAULT_URL));
     setUsername('');
     setPassword('');
     setFormError('');
@@ -309,6 +322,7 @@ export default function App() {
     setProfileName(profile.name);
     setProfileBrand(profile.brand);
     setDraftUrl(profile.url);
+    setDraftVpnPanelUrl(profile.vpnPanelUrl || defaultVpnPanelUrl(profile.url));
     setUsername('');
     setPassword('');
     setFormError('');
@@ -319,12 +333,23 @@ export default function App() {
   async function saveRouterProfile() {
     const name = profileName.trim();
     const validUrl = normalizeRouterUrl(draftUrl);
+    const validVpnPanelUrl = draftVpnPanelUrl.trim()
+      ? normalizeRouterUrl(draftVpnPanelUrl)
+      : '';
     if (!name) {
       setFormError('Enter a name for this router.');
       return;
     }
     if (!validUrl) {
       setFormError('Enter a private local router address, such as 192.168.1.1 or 192.168.8.1.');
+      return;
+    }
+    if (draftVpnPanelUrl.trim() && !validVpnPanelUrl) {
+      setFormError('Enter a valid private local VPN panel address, or leave it blank.');
+      return;
+    }
+    if (validVpnPanelUrl && hostFromUrl(validVpnPanelUrl) !== hostFromUrl(validUrl)) {
+      setFormError('The VPN panel must use the same local router address as this router profile.');
       return;
     }
 
@@ -338,6 +363,7 @@ export default function App() {
       name,
       brand: profileBrand.trim() || 'Generic router',
       url: validUrl,
+      vpnPanelUrl: validVpnPanelUrl || '',
       hasCredentials: endpointChanged ? false : Boolean(previous && previous.hasCredentials),
       credentialOrigin: endpointChanged ? '' : String(previous && previous.credentialOrigin || '')
     };
@@ -352,6 +378,7 @@ export default function App() {
     setProfileName(nextProfile.name);
     setProfileBrand(nextProfile.brand);
     setDraftUrl(nextProfile.url);
+    setDraftVpnPanelUrl(nextProfile.vpnPanelUrl);
     try {
       await AsyncStorage.setItem(ACTIVE_PROFILE_KEY, nextProfile.id);
     } catch {
@@ -377,8 +404,30 @@ export default function App() {
     setPageError('');
     setCredentialMessage('');
     setPageLoading(true);
-    setPageTitle(profile.name + ' · Admin');
+    setBrowserMode('router');
+    setBrowserTargetUrl(profile.url);
+    setPageTitle(profile.name + ' · Router Admin');
     setBrowserPageUrl(profile.url);
+    setZoomLevel(1);
+    setFullScreen(false);
+    setBrowserKey(value => value + 1);
+    setScreen('browser');
+  }
+
+  function openVpnPanel(profile = activeProfile) {
+    if (!profile || !profile.vpnPanelUrl) {
+      if (profile) startEditRouter(profile);
+      return;
+    }
+
+    selectProfile(profile.id);
+    setPageError('');
+    setCredentialMessage('');
+    setPageLoading(true);
+    setBrowserMode('vpn');
+    setBrowserTargetUrl(profile.vpnPanelUrl);
+    setPageTitle(profile.name + ' · VPN Panel');
+    setBrowserPageUrl(profile.vpnPanelUrl);
     setZoomLevel(1);
     setFullScreen(false);
     setBrowserKey(value => value + 1);
@@ -513,6 +562,10 @@ export default function App() {
   async function unlockAndFillLogin() {
     if (!activeProfile || !hasSavedCredentials) {
       setCredentialMessage('Save this router login in Settings first.');
+      return;
+    }
+    if (browserMode !== 'router') {
+      setCredentialMessage('Router credentials are only filled on the router admin login page, not the VPN panel.');
       return;
     }
 
@@ -679,6 +732,9 @@ export default function App() {
               </View>
             )}
             <PrimaryButton title="Open Active Router  →" onPress={() => openRouter(activeProfile)} disabled={!activeProfile} />
+            {activeProfile && activeProfile.vpnPanelUrl ? (
+              <SmallButton title="Open VPN Panel  ↗" onPress={() => openVpnPanel(activeProfile)} accent />
+            ) : null}
           </View>
 
           <View style={styles.sectionHeader}>
@@ -762,6 +818,13 @@ export default function App() {
               placeholder="192.168.1.1" placeholderTextColor={C.muted}
               autoCapitalize="none" autoCorrect={false} keyboardType="url" />
 
+            <Text style={[styles.smallLabel, { marginTop: 16 }]}>VPN PANEL ADDRESS (OPTIONAL)</Text>
+            <TextInput accessibilityLabel="VPN panel address" value={draftVpnPanelUrl}
+              onChangeText={setDraftVpnPanelUrl} style={styles.input}
+              placeholder="e.g. 192.168.8.1:90" placeholderTextColor={C.muted}
+              autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+            <Text style={styles.infoText}>Optional local panel on the same router. For your Dialog router, the known panel address is pre-filled as http://192.168.8.1:90.</Text>
+
             {!!formError && <Text style={styles.errorText}>{formError}</Text>}
             <PrimaryButton title={editingProfileId ? 'Save Router Changes' : 'Add Router Profile'} onPress={saveRouterProfile} />
           </View>
@@ -837,7 +900,7 @@ export default function App() {
                 </Pressable>
                 <View style={styles.browserTitleBlock}>
                   <Text numberOfLines={1} style={styles.browserTitle}>{pageTitle}</Text>
-                  <Text numberOfLines={1} style={styles.browserAddress}>{activeProfile.url}</Text>
+                  <Text numberOfLines={1} style={styles.browserAddress}>{browserTargetUrl}</Text>
                 </View>
                 <Pressable style={styles.refreshButton} onPress={refreshRouterPage}>
                   <Text style={styles.refreshText}>↻</Text>
@@ -852,16 +915,23 @@ export default function App() {
                 <SmallButton title="100%" onPress={resetZoom} />
                 <SmallButton title="A+" onPress={() => changeZoom(0.1)} />
                 <View style={styles.toolbarSpacer} />
-                <SmallButton
-                  title={credentialBusy ? 'Unlocking…' : (hasSavedCredentials ? '◉  Fill Login' : 'Save Login')}
-                  onPress={hasSavedCredentials
-                    ? unlockAndFillLogin
-                    : () => {
-                        startEditRouter(activeProfile);
-                      }}
-                  disabled={credentialBusy}
-                  accent={hasSavedCredentials}
-                />
+                {browserMode === 'router' && activeProfile.vpnPanelUrl ? (
+                  <SmallButton title="VPN Panel" onPress={() => openVpnPanel(activeProfile)} />
+                ) : (
+                  <SmallButton title="Router" onPress={() => openRouter(activeProfile)} />
+                )}
+                {browserMode === 'router' && (
+                  <SmallButton
+                    title={credentialBusy ? 'Unlocking…' : (hasSavedCredentials ? '◉  Fill Login' : 'Save Login')}
+                    onPress={hasSavedCredentials
+                      ? unlockAndFillLogin
+                      : () => {
+                          startEditRouter(activeProfile);
+                        }}
+                    disabled={credentialBusy}
+                    accent={hasSavedCredentials}
+                  />
+                )}
               </View>
             </View>
           )}
@@ -883,7 +953,7 @@ export default function App() {
             <WebView
               key={browserKey}
               ref={webViewRef}
-              source={{ uri: activeProfile.url }}
+              source={{ uri: browserTargetUrl }}
               style={styles.webView}
               originWhitelist={['http://*', 'https://*']}
               javaScriptEnabled
