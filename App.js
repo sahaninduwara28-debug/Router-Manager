@@ -224,18 +224,22 @@ export default function App() {
         }
 
         // One-time migration from V1.1: preserve the existing router and its
-        // biometric-protected SecureStore entry as the first profile.
-        if (loaded.length === 0) {
+        // biometric-protected SecureStore entry as the first profile. An
+        // intentionally empty V2 profile list must stay empty after restart.
+        if (rawProfiles === null) {
           const legacyUrl = normalizeRouterUrl(legacyAddress || DEFAULT_URL) || DEFAULT_URL;
+          const isLegacyInstall = Boolean(legacyAddress || legacyFlag === 'true');
           loaded = [{
             id: 'legacy-main',
-            name: 'My Existing Router',
-            brand: 'Imported from V1.1',
+            name: isLegacyInstall ? 'My Existing Router' : 'My First Router',
+            brand: isLegacyInstall ? 'Imported from V1.1' : 'Generic router',
             url: legacyUrl,
             hasCredentials: legacyFlag === 'true',
             credentialOrigin: legacyFlag === 'true' ? originFromUrl(legacyUrl) : ''
           }];
           await AsyncStorage.setItem(PROFILES_KEY, JSON.stringify(loaded));
+          await AsyncStorage.removeItem(LEGACY_ADDRESS_KEY);
+          await AsyncStorage.removeItem(LEGACY_CREDENTIALS_FLAG);
         }
 
         const selectedId = loaded.some(item => item.id === savedActiveId)
