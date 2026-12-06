@@ -1,35 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator, BackHandler, Pressable, SafeAreaView, ScrollView,
-  StatusBar, StyleSheet, Text, TextInput, View
-} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { WebView } from 'react-native-webview';
-import * as SecureStore from 'expo-secure-store';
-import * as LocalAuthentication from 'expo-local-authentication';
-
-const DEFAULT_URL = 'http://192.168.8.1';
-const ADDRESS_KEY = 'routerManager.routerAddress';
-const CREDENTIALS_KEY = 'routerManager.routerCredentials.biometric';
-const CREDENTIALS_FLAG = 'routerManager.hasSavedCredentials';
-
-const SECURE_OPTIONS = {
-  requireAuthentication: true,
-  authenticationPrompt: 'Unlock your saved router login',
-};
-
-const C = {
-  bg: '#08111F', card: '#111E30', panel: '#17283D', blue: '#3987F6',
-  text: '#F4F7FC', muted: '#A0AEC0', border: '#25374D',
-  green: '#39C995', red: '#FF7474', amber: '#F2B84B'
-};
-
 function isPrivateOrLocalHost(hostname) {
   const host = String(hostname || '').toLowerCase();
   if (host === 'localhost' || host.endsWith('.local')) return true;
 
   const parts = host.split('.');
-  if (parts.length !== 4 || parts.some(part => !/^\\d+$/.test(part))) return false;
+  if (parts.length !== 4 || parts.some(part =>
+    !part || Array.from(part).some(character => character < '0' || character > '9')
+  )) return false;
+
   const [a, b, c, d] = parts.map(Number);
   if ([a, b, c, d].some(n => !Number.isInteger(n) || n < 0 || n > 255)) return false;
 
@@ -43,7 +20,10 @@ function normalizeRouterUrl(value) {
   try {
     let input = String(value || '').trim();
     if (!input) return null;
-    if (!/^https?:\\/\\//i.test(input)) input = 'http://' + input;
+    const lower = input.toLowerCase();
+    if (!lower.startsWith('http://') && !lower.startsWith('https://')) {
+      input = 'http://' + input;
+    }
 
     const parsed = new URL(input);
     if (!['http:', 'https:'].includes(parsed.protocol) ||
@@ -51,7 +31,8 @@ function normalizeRouterUrl(value) {
         parsed.username || parsed.password) return null;
 
     parsed.hash = '';
-    return parsed.toString().replace(/\\/$/, '');
+    const normalized = parsed.toString();
+    return normalized.endsWith('/') ? normalized.slice(0, -1) : normalized;
   } catch {
     return null;
   }
@@ -110,10 +91,18 @@ export default function App() {
 
     async function restoreLocalSettings() {
       try {
-        const [savedAddress, savedFlag, canUseBiometric] = await Promise.all([
+        const [
+          savedAddress,
+          savedFlag,
+          canUseBiometric,
+          biometricHardware,
+          biometricEnrolled
+        ] = await Promise.all([
           AsyncStorage.getItem(ADDRESS_KEY),
           AsyncStorage.getItem(CREDENTIALS_FLAG),
-          SecureStore.canUseBiometricAuthentication()
+          SecureStore.canUseBiometricAuthentication(),
+          LocalAuthentication.hasHardwareAsync(),
+          LocalAuthentication.isEnrolledAsync()
         ]);
 
         const validAddress = savedAddress ? normalizeRouterUrl(savedAddress) : null;
@@ -124,7 +113,7 @@ export default function App() {
           setDraftUrl(validAddress);
         }
         setHasSavedCredentials(savedFlag === 'true');
-        setBiometricAvailable(Boolean(canUseBiometric));
+        setBiometricAvailable(Boolean(canUseBiometric && biometricHardware && biometricEnrolled));
       } catch {
         if (active) setBiometricAvailable(false);
       }
