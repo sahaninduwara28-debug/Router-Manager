@@ -1,43 +1,42 @@
 # Router Manager
 
-A free-first Android companion app for opening and managing your own router's local administration interface.
+A free-first Android app for opening and working with multiple local routers from one place.
 
-## Version 1.1
+## Version 2.0 — Universal Router Profiles
 
-- Opens the router administration page inside the app.
-- Uses `http://192.168.8.1` as the initial address.
-- Lets the user change and save a private/local router address.
-- Provides browser refresh, full-screen mode, and zoom controls.
-- Can store router username/password in device-secure storage protected by biometric authentication.
-- After fingerprint/face unlock, fills the router login form; the user reviews the fields and taps the router's Login button.
+- Keep multiple router profiles on one phone.
+- Give each router a name and its own local admin address.
+- Switch the active router without re-entering its address.
+- Store a separate router username/password for each profile using biometric-protected SecureStore.
+- Migrates the previous V1.1 router address and saved credential reference into the first profile without putting credentials in profile metadata.
+- Opens the selected router admin page inside the app.
+- Includes browser back, refresh, zoom and full-screen controls.
 
-## Biometric login: how it works
+## Multi-router credential security
 
-The fingerprint does **not** replace the router's own authentication and is not a WebAuthn passkey unless the router itself supports that standard. The biometric prompt unlocks credentials stored locally by Android Keystore-backed Expo SecureStore. The app then fills the local router login form.
+Router names, addresses and profile identifiers are stored locally in AsyncStorage. Router usernames and passwords are kept separately in Android Keystore-backed SecureStore with biometric authentication required. Credential values are never stored in the profile JSON or committed to GitHub.
 
-Credentials are never sent to GitHub, a cloud service, or an external server. Do not save credentials on a shared or untrusted phone. If device biometrics are changed, Android may invalidate the protected credential; save the login again.
+Fingerprint unlocks the saved credentials for the selected router. The router still performs its own authentication. The app fills the matching local login form but does not submit the login automatically.
 
-The app deliberately does not auto-submit the router login form. Check the filled username/password and press Login on the router page yourself.
+If device biometrics are changed, Android may invalidate protected credentials; save the affected router login again. Do not save router passwords on a shared or untrusted phone.
 
-## Supported router behaviour
+## Universal router support
 
-The app does not bypass router authentication or discover passwords. Sign in only to a router you own or are authorized to manage.
+The generic profile and WebView flow supports private/local IPv4 router addresses and local hostnames ending in `.local`. This lets users add routers with different local admin addresses, provided the phone is connected to the corresponding network and the admin page is reachable.
 
-Connected-device lists, Wi-Fi settings and other management functions depend on the router's own admin page or documented local API. The app does not fabricate router data.
+Universal login does not mean every vendor's advanced controls are identical. Wi-Fi settings, connected-device lists, reboot and other management actions depend on each router's model, firmware, admin interface and documented local API. Vendor-specific adapters must be tested against each model before those native controls are enabled.
+
+The app does not bypass router authentication, reveal unknown passwords or access networks without authorization.
 
 ## Build an Android APK
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Router Manager APK**.
 3. Choose **Run workflow** on the `main` branch.
-4. When the run completes, open it and download `Router-Manager-Standalone-APK` from **Artifacts**.
+4. When complete, download `Router-Manager-Standalone-APK` from the run's **Artifacts** section.
 
-The workflow creates a standalone release APK with the JavaScript bundle embedded and verifies the APK signature before uploading the artifact.
-
-## Development
-
-The project uses Expo SDK 58 and React Native 0.88. Native packages are installed with Expo's compatibility-aware installer in the build workflow.
+The workflow creates a standalone release APK with the JavaScript bundle embedded and verifies its signature before upload.
 
 ## Privacy
 
-The router address is stored locally. Router credentials are kept in SecureStore with biometric authentication required. Do not commit router passwords, Wi-Fi credentials, API tokens, private certificates, or router configuration exports to this public repository.
+Do not commit router usernames/passwords, Wi-Fi credentials, API tokens, private certificates or router configuration exports to this public repository.
