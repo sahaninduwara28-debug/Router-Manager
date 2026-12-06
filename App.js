@@ -77,6 +77,14 @@ function hostFromUrl(value) {
   }
 }
 
+function originFromUrl(value) {
+  try {
+    return new URL(value).origin.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
 function credentialKeyFor(profile) {
   if (profile.id === 'legacy-main') return LEGACY_CREDENTIALS_KEY;
   return 'routerManager.credentials.' + profile.id;
@@ -147,7 +155,7 @@ export default function App() {
   const hasSavedCredentials = Boolean(
     activeProfile &&
     activeProfile.hasCredentials &&
-    activeProfile.credentialHost === hostFromUrl(activeProfile.url)
+    activeProfile.credentialOrigin === originFromUrl(activeProfile.url)
   );
 
   function persistProfiles(nextProfiles) {
@@ -206,7 +214,7 @@ export default function App() {
                   brand: String(item.brand || 'Generic router'),
                   url: validUrl,
                   hasCredentials: Boolean(item.hasCredentials),
-                  credentialHost: String(item.credentialHost || '')
+                  credentialOrigin: String(item.credentialOrigin || (item.hasCredentials ? originFromUrl(validUrl) : ''))
                 };
               }).filter(Boolean);
             }
@@ -225,7 +233,7 @@ export default function App() {
             brand: 'Imported from V1.1',
             url: legacyUrl,
             hasCredentials: legacyFlag === 'true',
-            credentialHost: legacyFlag === 'true' ? hostFromUrl(legacyUrl) : ''
+            credentialOrigin: legacyFlag === 'true' ? originFromUrl(legacyUrl) : ''
           }];
           await AsyncStorage.setItem(PROFILES_KEY, JSON.stringify(loaded));
         }
@@ -319,15 +327,15 @@ export default function App() {
     const previous = editingProfileId
       ? profiles.find(item => item.id === editingProfileId)
       : null;
-    const hostChanged = previous && hostFromUrl(previous.url) !== hostFromUrl(validUrl);
+    const endpointChanged = previous && originFromUrl(previous.url) !== originFromUrl(validUrl);
 
     const nextProfile = {
       id: previous ? previous.id : 'router-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
       name,
       brand: profileBrand.trim() || 'Generic router',
       url: validUrl,
-      hasCredentials: hostChanged ? false : Boolean(previous && previous.hasCredentials),
-      credentialHost: hostChanged ? '' : String(previous && previous.credentialHost || '')
+      hasCredentials: endpointChanged ? false : Boolean(previous && previous.hasCredentials),
+      credentialOrigin: endpointChanged ? '' : String(previous && previous.credentialOrigin || '')
     };
 
     const nextProfiles = previous
@@ -347,7 +355,7 @@ export default function App() {
     }
 
     setFormError('');
-    if (hostChanged) {
+    if (endpointChanged) {
       setCredentialMessage('Router address changed. Save its login again before using biometric fill.');
     } else {
       setCredentialMessage('Router profile saved. You can now save its biometric-protected login below.');
@@ -411,7 +419,7 @@ export default function App() {
         ? {
             ...item,
             hasCredentials: true,
-            credentialHost: hostFromUrl(item.url)
+            credentialOrigin: originFromUrl(item.url)
           }
         : item);
 
@@ -438,7 +446,7 @@ export default function App() {
       }
 
       const nextProfiles = profiles.map(item => item.id === activeProfile.id
-        ? { ...item, hasCredentials: false, credentialHost: '' }
+        ? { ...item, hasCredentials: false, credentialOrigin: '' }
         : item);
 
       persistProfiles(nextProfiles);
@@ -512,7 +520,8 @@ export default function App() {
       // host saved with that profile.
       if (!isPrivateOrLocalHost(activePage.hostname) ||
           activePage.hostname.toLowerCase() !== routerHost ||
-          activeProfile.credentialHost !== routerHost) {
+          activeProfile.credentialOrigin !== originFromUrl(activeProfile.url) ||
+          activePage.origin.toLowerCase() !== originFromUrl(activeProfile.url)) {
         setCredentialMessage('For security, open this router profile login page before filling its saved credentials.');
         return;
       }
@@ -527,7 +536,7 @@ export default function App() {
 
       if (!raw) {
         const nextProfiles = profiles.map(item => item.id === activeProfile.id
-          ? { ...item, hasCredentials: false, credentialHost: '' }
+          ? { ...item, hasCredentials: false, credentialOrigin: '' }
           : item);
         persistProfiles(nextProfiles);
         setCredentialBusy(false);
@@ -687,7 +696,7 @@ export default function App() {
           ) : (
             profiles.map(profile => {
               const selected = profile.id === (activeProfile && activeProfile.id);
-              const saved = profile.hasCredentials && profile.credentialHost === hostFromUrl(profile.url);
+              const saved = profile.hasCredentials && profile.credentialOrigin === originFromUrl(profile.url);
               return (
                 <View key={profile.id} style={[styles.profileCard, selected && styles.profileCardSelected]}>
                   <Pressable style={styles.profileMain} onPress={() => selectProfile(profile.id)}>
