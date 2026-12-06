@@ -222,8 +222,10 @@ export default function App() {
                   name: String(item.name || 'My Router'),
                   brand: String(item.brand || 'Generic router'),
                   url: validUrl,
-                  vpnPanelUrl: normalizeRouterUrl(item.vpnPanelUrl) ||
-                    defaultVpnPanelUrl(validUrl),
+                  vpnPanelUrl: (() => {
+                    const panel = normalizeRouterUrl(item.vpnPanelUrl) || defaultVpnPanelUrl(validUrl);
+                    return panel && hostFromUrl(panel) === hostFromUrl(validUrl) ? panel : '';
+                  })(),
                   hasCredentials: Boolean(item.hasCredentials),
                   credentialOrigin: String(item.credentialOrigin || (item.hasCredentials ? originFromUrl(validUrl) : ''))
                 };
@@ -307,7 +309,7 @@ export default function App() {
     setProfileName('');
     setProfileBrand('');
     setDraftUrl(DEFAULT_URL);
-    setDraftVpnPanelUrl(defaultVpnPanelUrl(DEFAULT_URL));
+    setDraftVpnPanelUrl('');
     setUsername('');
     setPassword('');
     setFormError('');
