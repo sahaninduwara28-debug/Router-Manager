@@ -31,9 +31,9 @@ The app does not bypass router authentication, reveal unknown passwords or acces
 ## Build an Android APK
 
 1. Open the repository's **Actions** tab.
-2. Select **Build Router Manager APK**.
+2. Select **Build Router Manager Universal APK**.
 3. Choose **Run workflow** on the `main` branch.
-4. When complete, download `Router-Manager-Standalone-APK` from the run's **Artifacts** section.
+4. When complete, download `Router-Manager-V2-Universal-APK` from the run's **Artifacts** section.
 
 The workflow creates a standalone release APK with the JavaScript bundle embedded and verifies its signature before upload.
 
