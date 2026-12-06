@@ -1,4 +1,4 @@
-name: Build Router Manager Universal APK
+name: Build Router Manager Universal VPN APK
 
 on:
   workflow_dispatch:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build universal standalone Android APK
+    name: Build universal VPN standalone Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 50
 
@@ -72,7 +72,7 @@ jobs:
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: Router-Manager-V2-Universal-APK
+          name: Router-Manager-V2.1-Universal-VPN-Panel-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
