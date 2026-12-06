@@ -292,6 +292,8 @@ export default function App() {
 
   function startEditRouter(profile) {
     setEditingProfileId(profile.id);
+    setActiveProfileId(profile.id);
+    AsyncStorage.setItem(ACTIVE_PROFILE_KEY, profile.id).catch(() => {});
     setProfileName(profile.name);
     setProfileBrand(profile.brand);
     setDraftUrl(profile.url);
@@ -334,6 +336,10 @@ export default function App() {
 
     persistProfiles(nextProfiles);
     setActiveProfileId(nextProfile.id);
+    setEditingProfileId(nextProfile.id);
+    setProfileName(nextProfile.name);
+    setProfileBrand(nextProfile.brand);
+    setDraftUrl(nextProfile.url);
     try {
       await AsyncStorage.setItem(ACTIVE_PROFILE_KEY, nextProfile.id);
     } catch {
@@ -344,9 +350,9 @@ export default function App() {
     if (hostChanged) {
       setCredentialMessage('Router address changed. Save its login again before using biometric fill.');
     } else {
-      setCredentialMessage('Router profile saved on this device.');
+      setCredentialMessage('Router profile saved. You can now save its biometric-protected login below.');
     }
-    setScreen('home');
+    setScreen('settings');
   }
 
   function openRouter(profile = activeProfile) {
