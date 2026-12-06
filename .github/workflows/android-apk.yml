@@ -21,9 +21,9 @@ concurrency:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build installable release APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
 
     steps:
       - name: Check out source
@@ -52,16 +52,52 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build debug APK
+      - name: Configure local debug signing for release APK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle_file = Path("android/app/build.gradle")
+          source = gradle_file.read_text(encoding="utf-8")
+          pattern = re.compile(r"(?m)^(\\s*)release\\s*\\{")
+          match = pattern.search(source)
+          if not match:
+              raise SystemExit("Could not find Android release build type in app/build.gradle")
+
+          start = match.end()
+          # Expo's generated project contains a debug signing config. Use it only for
+          # this downloadable test APK; this is not a Play Store production key.
+          block = source[start:]
+          if re.search(r"signingConfig\\s+signingConfigs\\.debug", block[:1500]):
+              print("Release build already uses the local debug signing config.")
+          else:
+              indent = match.group(1) + "    "
+              source = source[:start] + "\\n" + indent + "signingConfig signingConfigs.debug" + source[start:]
+              gradle_file.write_text(source, encoding="utf-8")
+              print("Configured the release APK to use the local debug signing key.")
+          PY
+
+      - name: Build standalone release APK with embedded JavaScript
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon
 
-      - name: Upload APK
+      - name: Verify APK exists and is signed
+        run: |
+          set -e
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --verbose "$APK"
+          echo "Standalone APK verified: $APK"
+          ls -lh "$APK"
+
+      - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: Router-Manager-debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Router-Manager-Standalone-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
