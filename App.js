@@ -1,3 +1,29 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator, BackHandler, Pressable, SafeAreaView, ScrollView,
+  StatusBar, StyleSheet, Text, TextInput, View
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { WebView } from 'react-native-webview';
+import * as SecureStore from 'expo-secure-store';
+import * as LocalAuthentication from 'expo-local-authentication';
+
+const DEFAULT_URL = 'http://192.168.8.1';
+const ADDRESS_KEY = 'routerManager.routerAddress';
+const CREDENTIALS_KEY = 'routerManager.routerCredentials.biometric';
+const CREDENTIALS_FLAG = 'routerManager.hasSavedCredentials';
+
+const SECURE_OPTIONS = {
+  requireAuthentication: true,
+  authenticationPrompt: 'Unlock your saved router login',
+};
+
+const C = {
+  bg: '#08111F', card: '#111E30', panel: '#17283D', blue: '#3987F6',
+  text: '#F4F7FC', muted: '#A0AEC0', border: '#25374D',
+  green: '#39C995', red: '#FF7474', amber: '#F2B84B'
+};
+
 function isPrivateOrLocalHost(hostname) {
   const host = String(hostname || '').toLowerCase();
   if (host === 'localhost' || host.endsWith('.local')) return true;
