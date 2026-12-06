@@ -2,20 +2,22 @@
   "expo": {
     "name": "Router Manager",
     "slug": "router-manager",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.routermanager.app",
       "permissions": [
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "USE_BIOMETRIC"
       ]
     },
     "ios": {
       "bundleIdentifier": "com.routermanager.app",
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "Router Manager uses your local Wi-Fi network to open the administration page of your own router.",
+        "NSFaceIDUsageDescription": "Use Face ID to unlock your saved router login credentials.",
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoadsInWebContent": true,
           "NSAllowsLocalNetworking": true
@@ -29,6 +31,13 @@
           "android": {
             "usesCleartextTraffic": true
           }
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Use Face ID to unlock your saved router login credentials."
         }
       ]
     ]
