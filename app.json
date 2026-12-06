@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Router Manager",
+    "slug": "router-manager",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "package": "com.routermanager.app",
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.routermanager.app",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Router Manager uses your local Wi-Fi network to open the administration page of your own router.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoadsInWebContent": true,
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    }
+  }
+}
