@@ -7,7 +7,6 @@
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.routermanager.app",
-      "usesCleartextTraffic": true,
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE"
@@ -22,6 +21,16 @@
           "NSAllowsLocalNetworking": true
         }
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
   }
 }
