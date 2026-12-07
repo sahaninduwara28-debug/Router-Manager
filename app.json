@@ -2,11 +2,17 @@
   "expo": {
     "name": "Router Manager",
     "slug": "router-manager",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/icon.png",
     "android": {
       "package": "com.routermanager.app",
+      "icon": "./assets/icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#06143B"
+      },
       "permissions": [
         "INTERNET",
         "ACCESS_NETWORK_STATE",
